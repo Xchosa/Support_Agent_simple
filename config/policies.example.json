@@ -1,0 +1,15 @@
+{
+  "recurrence_policy": "new_ticket",
+  "priority_definitions": {
+    "P1": "The platform or a business-critical report is down for many users.",
+    "P2": "A report is wrong or outdated for a whole department.",
+    "P3": "One person is affected, or a workaround exists.",
+    "P4": "Question, wish or idea."
+  },
+  "priority_mapping": {
+    "widespread_outage": "P1",
+    "department_data": "P2",
+    "individual": "P3",
+    "request": "P4"
+  }
+}

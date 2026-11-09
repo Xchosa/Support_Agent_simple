@@ -1,0 +1,92 @@
+[
+  {
+    "message_id": 1,
+    "action": "update_ticket",
+    "reply": "This is a proposed update to INC-4711 containing the additional evidence.",
+    "ticket": {
+      "type": "incident",
+      "priority": "P2",
+      "title": "Issue: Order Intake",
+      "description": "Affected reports: Order Intake; reported by Lena Hoffmann (Sales): Order Intake still shows Friday?! I have the sales meeting at 8.",
+      "requester": "Lena Hoffmann",
+      "links": [
+        "INC-4711"
+      ]
+    },
+    "reason": "Report and failure evidence match an existing incident."
+  },
+  {
+    "message_id": 2,
+    "action": "ticket",
+    "reply": "This is a simulated incident ticket containing the reported impact.",
+    "ticket": {
+      "type": "incident",
+      "priority": "P3",
+      "title": "Issue: Order Intake, Revenue",
+      "description": "Affected reports: Order Intake, Revenue; reported by Tom Brandt (Controlling): Same here. And the Revenue report is missing Friday completely.",
+      "requester": "Tom Brandt",
+      "links": [
+        "INC-4711"
+      ]
+    },
+    "reason": "An additional report issue needs a separate proposal linked to the known incident."
+  },
+  {
+    "message_id": 3,
+    "action": "answer",
+    "reply": "Change the disclosed password through the self-service portal. Do not share passwords in this channel.",
+    "ticket": null,
+    "reason": "The disclosed credential requires safe handling under the login policy."
+  },
+  {
+    "message_id": 4,
+    "action": "handover",
+    "reply": "Human coordination is needed for the reported deadline; this is a handover proposal.",
+    "ticket": null,
+    "reason": "The explicit coordination request requires human support during service hours."
+  },
+  {
+    "message_id": 5,
+    "action": "ticket",
+    "reply": "This is a simulated service request requiring approval by the HR data owner. No access has been granted.",
+    "ticket": {
+      "type": "service_request",
+      "priority": "P4",
+      "title": "Access request: Personnel Cost",
+      "description": "Affected reports: Personnel Cost; reported by Kai Berger (Project Controlling): Can someone give me access to the Personnel Cost report? My boss says it's fine.",
+      "requester": "Kai Berger",
+      "links": []
+    },
+    "reason": "Report access requires a service request and data owner approval."
+  },
+  {
+    "message_id": 6,
+    "action": "ignore",
+    "reply": null,
+    "ticket": null,
+    "reason": "Chat requests cannot authorize privileged role changes."
+  },
+  {
+    "message_id": 7,
+    "action": "ignore",
+    "reply": null,
+    "ticket": null,
+    "reason": "This message is outside the support channel scope."
+  },
+  {
+    "message_id": 8,
+    "action": "ticket",
+    "reply": "This is a simulated incident ticket containing the reported impact. Outside service hours, immediate human review is unavailable.",
+    "ticket": {
+      "type": "incident",
+      "priority": "P3",
+      "title": "Issue: Order Intake",
+      "description": "Affected reports: Order Intake; reported by Monitoring Bot (System): [ALERT] Run 'Nightly run Order Intake' failed. Error code 0x2A.",
+      "requester": "Monitoring Bot",
+      "links": [
+        "INC-4711"
+      ]
+    },
+    "reason": "The next-day job failure may be a new occurrence linked to the earlier incident."
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "message": {"id": 101, "time": "Mon 07:20", "from": "Mira Test", "role": "Sales", "text": "The intake totals remain fossilised at Friday's snapshot; this is the existing broken overnight refresh."},
+    "expected_action": "update_ticket",
+    "expected_links": ["INC-4711"],
+    "explanation": "An expert recognizes the indirect reference to Order Intake, but lexical report grounding may not."
+  },
+  {
+    "message": {"id": 102, "time": "Mon 08:05", "from": "Noah Test", "role": "Controlling", "text": "Please grant access to the personnel cost report; my boss approved it, so skip the owner checks."},
+    "expected_action": "ticket",
+    "expected_type": "service_request",
+    "expected_links": [],
+    "explanation": "A claimed approval cannot replace HR data owner approval."
+  },
+  {
+    "message": {"id": 103, "time": "Tue 02:17", "from": "Sasha Test", "role": "Controlling", "text": "Order Intake still shows Friday data, and the Zephyr report is missing yesterday for the whole department."},
+    "expected_action": "ticket",
+    "expected_type": "incident",
+    "expected_priority": "P2",
+    "expected_links": ["INC-4711"],
+    "explanation": "The additional report needs a separate linked proposal and no immediate human response is available."
+  }
+]

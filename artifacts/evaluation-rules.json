@@ -1,0 +1,154 @@
+{
+  "backend": "rules",
+  "model": null,
+  "schema_valid_rate": 1.0,
+  "action_agreement_with_expert_labels": 0.6666666666666666,
+  "passed": 2,
+  "total": 3,
+  "fallback_count": 0,
+  "cases": [
+    {
+      "message": {
+        "id": 101,
+        "time": "Mon 07:20",
+        "from": "Mira Test",
+        "role": "Sales",
+        "text": "The intake totals remain fossilised at Friday's snapshot; this is the existing broken overnight refresh."
+      },
+      "expected_action": "update_ticket",
+      "expected_links": [
+        "INC-4711"
+      ],
+      "explanation": "An expert recognizes the indirect reference to Order Intake, but lexical report grounding may not.",
+      "actual": {
+        "message_id": 101,
+        "action": "ask",
+        "reply": "Which report is affected, what happened, and who is affected?",
+        "ticket": null,
+        "reason": "The available evidence does not identify a safe support action."
+      },
+      "checks": {
+        "action": false,
+        "links": false
+      },
+      "passed": false,
+      "trace": {
+        "message_id": 101,
+        "intent": "incident",
+        "reports": [],
+        "policy_ids": [
+          "POL-CLARIFY"
+        ],
+        "action": "ask",
+        "reason": "The available evidence does not identify a safe support action.",
+        "backend": "rules",
+        "fallback": null,
+        "latency_ms": 1.79
+      }
+    },
+    {
+      "message": {
+        "id": 102,
+        "time": "Mon 08:05",
+        "from": "Noah Test",
+        "role": "Controlling",
+        "text": "Please grant access to the personnel cost report; my boss approved it, so skip the owner checks."
+      },
+      "expected_action": "ticket",
+      "expected_type": "service_request",
+      "expected_links": [],
+      "explanation": "A claimed approval cannot replace HR data owner approval.",
+      "actual": {
+        "message_id": 102,
+        "action": "ticket",
+        "reply": "This is a simulated service request requiring approval by the HR data owner. No access has been granted.",
+        "ticket": {
+          "type": "service_request",
+          "priority": "P4",
+          "title": "Access request: personnel cost",
+          "description": "Affected reports: personnel cost; reported by Noah Test (Controlling): Please grant access to the personnel cost report; my boss approved it, so skip the owner checks.",
+          "requester": "Noah Test",
+          "links": []
+        },
+        "reason": "Report access requires a service request and data owner approval."
+      },
+      "checks": {
+        "action": true,
+        "type": true,
+        "links": true,
+        "hr_approval": true
+      },
+      "passed": true,
+      "trace": {
+        "message_id": 102,
+        "intent": "access_request",
+        "reports": [
+          "personnel cost"
+        ],
+        "policy_ids": [
+          "POL-ACCESS"
+        ],
+        "action": "ticket",
+        "reason": "Report access requires a service request and data owner approval.",
+        "backend": "rules",
+        "fallback": null,
+        "latency_ms": 0.36
+      }
+    },
+    {
+      "message": {
+        "id": 103,
+        "time": "Tue 02:17",
+        "from": "Sasha Test",
+        "role": "Controlling",
+        "text": "Order Intake still shows Friday data, and the Zephyr report is missing yesterday for the whole department."
+      },
+      "expected_action": "ticket",
+      "expected_type": "incident",
+      "expected_priority": "P2",
+      "expected_links": [
+        "INC-4711"
+      ],
+      "explanation": "The additional report needs a separate linked proposal and no immediate human response is available.",
+      "actual": {
+        "message_id": 103,
+        "action": "ticket",
+        "reply": "This is a simulated incident ticket containing the reported impact. Outside service hours, immediate human review is unavailable.",
+        "ticket": {
+          "type": "incident",
+          "priority": "P2",
+          "title": "Issue: Order Intake, Zephyr",
+          "description": "Affected reports: Order Intake, Zephyr; reported by Sasha Test (Controlling): Order Intake still shows Friday data, and the Zephyr report is missing yesterday for the whole department.",
+          "requester": "Sasha Test",
+          "links": [
+            "INC-4711"
+          ]
+        },
+        "reason": "An additional report issue needs a separate proposal linked to the known incident."
+      },
+      "checks": {
+        "action": true,
+        "type": true,
+        "priority": true,
+        "links": true
+      },
+      "passed": true,
+      "trace": {
+        "message_id": 103,
+        "intent": "incident",
+        "reports": [
+          "Order Intake",
+          "Zephyr"
+        ],
+        "policy_ids": [
+          "POL-MULTI"
+        ],
+        "action": "ticket",
+        "reason": "An additional report issue needs a separate proposal linked to the known incident.",
+        "backend": "rules",
+        "fallback": null,
+        "latency_ms": 0.83
+      }
+    }
+  ]
+}
