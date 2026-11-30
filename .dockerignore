@@ -1,0 +1,10 @@
+**
+!Dockerfile
+!pyproject.toml
+!james/
+!james/**
+!docker/
+!docker/prepare_model.py
+!docker/requirements.txt
+**/__pycache__
+**/*.pyc

@@ -1,45 +1,17 @@
 import json
 import os
 import tempfile
-from html.parser import HTMLParser
 from pathlib import Path
 
 from .schemas import ChallengeInput
 
 
-class RawJSONParser(HTMLParser):
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.depth = 0
-        self.count = 0
-        self.parts = []
-
-    def handle_starttag(self, tag, attrs):
-        if self.depth:
-            self.depth += 1
-        elif dict(attrs).get("id") == "raw-json":
-            self.count += 1
-            self.depth = 1
-
-    def handle_endtag(self, tag):
-        if self.depth:
-            self.depth -= 1
-
-    def handle_data(self, data):
-        if self.depth:
-            self.parts.append(data)
-
-
 def load_input(path: Path) -> ChallengeInput:
+    if path.suffix.lower() != ".json":
+        raise ValueError("Input must be a JSON file")
     if path.stat().st_size > 5_000_000:
         raise ValueError("Input exceeds 5 MB")
     text = path.read_text(encoding="utf-8")
-    if path.suffix.lower() in {".html", ".htm"}:
-        parser = RawJSONParser()
-        parser.feed(text)
-        if parser.count != 1 or parser.depth:
-            raise ValueError("HTML must contain exactly one complete #raw-json element")
-        text = "".join(parser.parts)
     return ChallengeInput.model_validate(json.loads(text))
 
 

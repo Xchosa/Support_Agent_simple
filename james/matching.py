@@ -6,6 +6,7 @@ from .schemas import week_minute
 
 def incident_candidates(message, analysis, context):
     """Conservative name + symptom matching; future incidents cannot explain past messages."""
+
     text = message.text.casefold()
     if not DATA_PROBLEM.search(text):
         return []

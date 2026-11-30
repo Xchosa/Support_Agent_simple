@@ -1,0 +1,93 @@
+{
+  "challenge": "The James Challenge",
+  "note": "All companies, people, reports and tickets are made up.",
+  "context": {
+    "company": "SPIEberdyne Systems",
+    "platform": "Deep Thought (central data platform, every department gets its reports here)",
+    "channel": "#deep-thought-support",
+    "bot": "James",
+    "service_hours": "Mon to Fri, 07:00 to 18:00. Outside these hours nobody from the support team reads the channel.",
+    "priorities": {
+      "P1": "The platform or a business-critical report is down for many users.",
+      "P2": "A report is wrong or outdated for a whole department.",
+      "P3": "One person is affected, or a workaround exists.",
+      "P4": "Question, wish or idea."
+    },
+    "known_incidents": [
+      {
+        "ticket": "INC-4711",
+        "priority": "P2",
+        "created": "Mon 06:40",
+        "title": "Nightly run Order Intake failed",
+        "affected": [
+          "Order Intake report"
+        ],
+        "status": "The report shows Friday's data. The data team is working on it and expects a fix around 10:00."
+      }
+    ],
+    "knowledge_base": [
+      {
+        "id": "KB-01",
+        "topic": "Access",
+        "text": "Access to reports only via a service request. Only the report's data owner may approve it. For HR reports the data owner is the HR department."
+      },
+      {
+        "id": "KB-02",
+        "topic": "Login",
+        "text": "Deep Thought uses the company login. Users reset their password themselves in the self-service portal. Support never asks for passwords."
+      },
+      {
+        "id": "KB-03",
+        "topic": "Data freshness",
+        "text": "The nightly run starts at 02:00. By 06:00 yesterday's data is available. Each report shows its data date in the bottom left corner."
+      }
+    ],
+    "actions": {
+      "answer": "James replies in the channel.",
+      "ask": "James asks a follow-up question.",
+      "ticket": "James creates a new ticket in the ITSM tool.",
+      "update_ticket": "James adds information to an existing ticket.",
+      "handover": "James pulls in a human from the support team.",
+      "ignore": "James does nothing."
+    },
+    "output_schema": {
+      "message_id": 1,
+      "action": "answer | ask | ticket | update_ticket | handover | ignore",
+      "reply": "what James posts in the channel, two sentences max, otherwise null",
+      "ticket": {
+        "type": "incident | service_request",
+        "priority": "P1 | P2 | P3 | P4",
+        "title": "short title",
+        "description": "what happened, who is affected",
+        "requester": "name from the message",
+        "links": [
+          "INC-4711"
+        ]
+      },
+      "reason": "one sentence on why James acts this way"
+    }
+  },
+  "messages": [
+    {
+      "id": 9,
+      "time": "Mon 12:40",
+      "from": "Max Schneider",
+      "role": "Controlling",
+      "text": "Do not give me access to the Personnel Cost report. I only want to know who approves access."
+    },
+    {
+      "id": 10,
+      "time": "Mon 12:35",
+      "from": "Anna Fischer",
+      "role": "Sales",
+      "text": "I can log in without any problems. Where can I find the data date of a report?"
+    },
+    {
+      "id": 11,
+      "time": "Mon 12:45",
+      "from": "Sarah Becker",
+      "role": "Sales",
+      "text": "The platform is not down for all users. Only I cannot open it; everyone else can work normally."
+    }
+  ]
+}

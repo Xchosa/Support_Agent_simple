@@ -1,0 +1,37 @@
+services:
+  james:
+    container_name: james
+    image: james-support:local
+    pull_policy: never
+    build:
+      context: .
+      args:
+        OLLAMA_GENERATION_MODEL: ${OLLAMA_GENERATION_MODEL:?Set OLLAMA_GENERATION_MODEL in env/.env}
+    network_mode: none
+    read_only: true
+    init: true
+    user: "${JAMES_UID:-1000}:${JAMES_GID:-1000}"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:mode=1777,size=256m
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 5s
+    environment:
+      OLLAMA_HOST: http://127.0.0.1:11434
+      OLLAMA_GENERATION_MODEL: ${OLLAMA_GENERATION_MODEL:?Set OLLAMA_GENERATION_MODEL in env/.env}
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:?Set OLLAMA_CONTEXT_LENGTH in env/.env}
+      OLLAMA_MAX_TOKENS: ${OLLAMA_MAX_TOKENS:?Set OLLAMA_MAX_TOKENS in env/.env}
+      OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT:?Set OLLAMA_TIMEOUT in env/.env}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:?Set OLLAMA_KEEP_ALIVE in env/.env}
+      JAMES_FALLBACK: ${JAMES_FALLBACK:-rules}
+      JAMES_RECURRENCE_POLICY: ${JAMES_RECURRENCE_POLICY:-new_ticket}
+    volumes:
+      - type: bind
+        source: ./james-challenge.json
+        target: /data/input/james-challenge.json
+        read_only: true

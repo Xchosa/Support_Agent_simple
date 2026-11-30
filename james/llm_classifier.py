@@ -19,6 +19,17 @@ class LocalLLMClassifier:
         self.settings = settings
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
 
+    def _parse_response(self, raw):
+        envelope = json.loads(raw)
+        if not isinstance(envelope, dict):
+            raise ValueError("Model envelope must be an object")
+        if envelope.get("done") is not True or envelope.get("done_reason") == "length":
+            raise ValueError("Incomplete model output")
+        message = envelope.get("message")
+        if not isinstance(message, dict) or not isinstance(message.get("content"), str):
+            raise ValueError("Model response requires message content")
+        return MessageAnalysis.model_validate_json(message["content"])
+
     def analyze(self, message, context, history):
         schema = MessageAnalysis.model_json_schema()
         relevant_history = history[-1:] if REFERENCE.search(message.text) else []
@@ -85,15 +96,7 @@ class LocalLLMClassifier:
             raw = response.read(1_000_001)
         if len(raw) > 1_000_000:
             raise ValueError("Local response exceeds size limit")
-        try:
-            envelope = json.loads(raw)
-            if not isinstance(envelope, dict):
-                raise ValueError("Model envelope must be an object")
-            if envelope.get("done") is not True or envelope.get("done_reason") == "length":
-                raise ValueError("Incomplete model output")
-            analysis = MessageAnalysis.model_validate_json(envelope["message"]["content"])
-        except (KeyError, TypeError, UnicodeError) as exc:
-            raise ValueError("Invalid local model response") from exc
+        analysis = self._parse_response(raw)
         analysis.affected_reports = list(
             dict.fromkeys(
                 re.sub(r"(?i)\s+report$", "", report).strip()

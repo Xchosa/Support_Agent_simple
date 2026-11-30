@@ -1,133 +1,128 @@
-# James Support Decision Engine
+# James
 
-James liest Supportnachrichten und exportiert genau eine begründete Entscheidung pro Nachricht.
-Alle Ticket- und Handover-Aktionen sind **Vorschläge einer Offline-Simulation**. Es werden keine
-ITSM-Tickets erstellt, Menschen benachrichtigt oder Berechtigungen geändert.
+James liest Supportnachrichten aus JSON und gibt pro Nachricht eine begründete Aktion aus.
+Tickets, Updates und Übergaben sind Vorschläge; es gibt keine echte ITSM-Anbindung.
 
-## Start in zwei Befehlen
+## Start mit Docker
 
-Voraussetzungen: Python >= 3.12 und [uv](https://docs.astral.sh/uv/). Die Installation benötigt
-einmalig Internet oder einen bereits gefüllten Paketcache; der Betrieb danach nicht.
+Voraussetzung: Docker mit Compose und optional Make. Falls `env/.env` fehlt,
+kopiere `env/.env.example` nach `env/.env`. Danach:
+
+```sh
+make up
+make run
+```
+
+`make up` baut das Image und startet Ollama. Der erste Build benötigt Internet für
+Pakete und Modellgewichte. Zur Laufzeit ist das Container-Netzwerk abgeschaltet.
+`make run` verarbeitet die acht ursprünglichen Nachrichten. Für die Pflichtabgabe:
+
+```sh
+make run > actions.json
+```
+
+Ohne Make, bei bereits laufendem Container:
+
+```sh
+docker compose --env-file env/.env exec -T james python -m james /data/input/james-challenge.json --backend llm
+```
+
+Nach Codeänderungen übernimmt `make up` die neue Version. Ein laufender Container
+übernimmt lokale Python-Dateien nicht automatisch. Stoppen: `make clean`.
+
+## Lokal ohne Docker
+
+Voraussetzung: Python >= 3.12 und uv. Installation und regelbasierter Lauf:
 
 ```sh
 uv sync --locked
 uv run --offline python -m james james-challenge.json --output actions.json
 ```
 
-Nach Installation geht auch `.venv/bin/python -m james james-challenge.json --output actions.json`;
-unter Windows `.venv\Scripts\python.exe`. Dadurch wird zum Start kein Paketmanager benötigt.
+Der Regelmodus benötigt kein Modell. Mit bereits laufendem lokalem Ollama und
+installiertem Modell: denselben Aufruf um `--backend llm` ergänzen.
 
-## Kleines lokales Ollama-Modell
+## Konfiguration
 
-Die vorhandene `env/.env` wird für `--backend llm` geladen. Prozessvariablen haben Vorrang vor
-der Datei; explizite CLI-Optionen haben Vorrang vor beiden. Relevant sind ausschließlich
-`OLLAMA_HOST`, `OLLAMA_GENERATION_MODEL`, `OLLAMA_CONTEXT_LENGTH`, `OLLAMA_MAX_TOKENS`,
-`OLLAMA_TIMEOUT` und `OLLAMA_KEEP_ALIVE`. `.env.example` zeigt eine lokale Konfiguration.
-`LLM_PROVIDER=openrouter` und Cloud-Schlüssel aus der vorhandenen Datei werden bewusst ignoriert,
-weil die Challenge Cloud-Aufrufe ausschließt. Die ursprüngliche `.env` wurde nicht verändert.
+`env/.env` enthält Modellname, lokalen Host, Timeout, Kontextgröße, Ausgabelimit
+und Keep-alive. Im LLM-Modus müssen alle sechs Modellparameter vorhanden sein.
+Prozessvariablen haben Vorrang vor `.env`; Docker setzt den lokalen Host intern.
+Eine andere Datei wählst du mit `--env-file PFAD`.
 
-Einmalige Vorbereitung: Ollama starten und `ollama pull deepseek-r1:1.5b` ausführen. Das Modell
-ist auf diesem Rechner bereits heruntergeladen. James lädt zur Laufzeit keine Modelle nach.
+- `JAMES_FALLBACK=rules`: Bei Modellfehlern übernehmen die Regeln; `error` bricht ab.
+- `JAMES_RECURRENCE_POLICY=new_ticket`: Ein erneuter Fehler am Folgetag erzeugt
+  einen neuen Ticketvorschlag mit Link; `link_existing` aktualisiert den alten.
 
-```sh
-uv run --offline python -m james james-challenge.json --backend llm --host http://localhost:11434 --output actions.json --trace artifacts/traces-ollama.json
-```
+Fachliche Entscheidungen und die Prioritätsdefinitionen stehen in `james/policies.py`.
+Servicezeiten und Wissensbasis stammen aus dem Eingabe-JSON. Es gibt keine separate
+Policy-Datei und keine Modellparameter als CLI-Optionen.
 
-Der Host in der vorhandenen `.env` lautet `http://ollama:11434`, ein Docker-Service-Name.
-Für Ausführung auf dem Host ist deshalb die explizite `--host`-Option nötig. In einem passenden
-Container-Netzwerk kann sie entfallen. Mit `--env-file anderer/pfad/.env`, `--model qwen2.5:0.5b`
-oder `--timeout 90` lässt sich die Konfiguration überschreiben; das jeweilige Modell muss lokal
-installiert sein. `--fallback rules` ist Standard und meldet die Zahl der Rückfälle; mit
-`--fallback error` bricht James beim ersten ungültigen/unverfügbaren Modellergebnis ab.
+## Ablauf erklären
 
-Ollamas [strukturierte Ausgaben](https://docs.ollama.com/capabilities/structured-outputs) über
-[`/api/chat`](https://docs.ollama.com/api/chat) begrenzen die Ausgabe auf ein Pydantic-Schema.
-James prüft anschließend Inhalt und Belege selbst. Kleine Modelle bleiben unzuverlässig:
-Schema-konformes JSON beweist weder fachliche Richtigkeit noch eine korrekte Incident-Zuordnung.
+`JSON laden → Geheimnisse entfernen → interpretieren → Policy anwenden → validieren → JSON ausgeben`
 
-## Verarbeitung und Entscheidungen
+- `cli.py`: liest Argumente und verbindet Ein- und Ausgabe.
+- `pipeline.py`: `evaluate()` steuert den Ablauf; `interpret()` bestimmt das Thema.
+- `classifier.py`: erkennt bekannte Muster. Das optionale LLM ergänzt unbekannte
+  Themen oder belegte Reportnamen; erkannte Themen kann es nicht überschreiben.
+- `policies.py`: `decide()` prüft Regeln der Reihe nach; die erste passende gewinnt.
+  Benannte Funktionen behandeln Geheimnisse, Koordination, Wissensfragen und Incidents.
+- `matching.py`: ordnet einen Fehler einem bekannten Incident zu.
+- `sanitation.py` und `schemas.py`: redigieren erkannte Geheimnisse und prüfen Datenverträge.
+- `llm_classifier.py`: fragt ausschließlich lokales Ollama nach strukturierten Beobachtungen.
+- `container.py`: startet und beendet Ollama im selben Container wie James.
 
-`Loader → Redaktion → Interpretation → Policies/Matching → Templates → Validierung → atomarer Export`
+Das LLM besitzt keine Werkzeuge und schreibt keine Antworten oder Tickets.
+Die Entscheidungen sind überwiegend regelbasiert. Schlüsselwörter, Verneinungen
+und indirekte Reportnamen können trotzdem zu Fehlentscheidungen führen.
 
-- JSON ist die Referenz. Der HTML-Adapter liest ausschließlich das Element `#raw-json`.
-- Das LLM liefert nur Intent, Reportnamen und eine Textstelle. Es erhält keine Tools und erzeugt
-  keine Antworten, Prioritäten oder Aktionen. Regelmäßig erkannte Intents behalten Vorrang;
-  belegte zusätzliche Reports oder unbekannte Intents können ergänzt werden.
-- Entscheidungen verwenden Inhalt und zeitlichen Kontext, niemals Message-IDs. Verarbeitung
-  erfolgt innerhalb einer Fixture-Woche chronologisch, Ausgabe in Originalreihenfolge.
-- Vorhandene Incidents werden nur bei passendem Report, Symptom und zeitlicher Verfügbarkeit
-  verknüpft. Mehrdeutige Kandidaten führen zur Rückfrage. Neue Vorschläge bekommen keine Ticket-ID.
-- Ein erneuter Nightly-Fehler am nächsten Tag wird standardmäßig als neuer Vorschlag mit Link
-  auf den früheren Vorfall behandelt. `link_existing` ist eine explizite alternative Policy.
-- Bei mehreren Reports entsteht höchstens eine Aktion; neue Reportprobleme erhalten einen
-  separaten Vorschlag mit dem bekannten Incident als Link. Die Beschreibung bewahrt beide Anliegen.
+## Fünf feste Regeln
 
-Servicezeiten werden aus `context.service_hours` gelesen: unterstützter Vertrag ist etwa
-`Mon to Fri, 07:00 to 18:00.` mit optionalem Folgetext. Beginn ist eingeschlossen, Ende ausgeschlossen;
-Übernachtintervalle und nicht unterstützte Formate werden abgelehnt. Es werden keine Kalenderdaten
-oder Zeitzonen erfunden.
+1. Keine realen ITSM-/Berechtigungsaktionen und keine Cloud-Aufrufe zur Laufzeit.
+2. Erkannte Geheimnisse redigieren; keine Passwörter anfordern.
+3. Chatbehauptungen ersetzen keine Freigabe; HR-Zugriffe benötigen den HR Data Owner.
+4. Keine erfundenen Ticket-IDs oder Zusagen sofortiger Hilfe außerhalb der Servicezeit.
+5. Eine validierte Aktion pro Nachricht, höchstens zwei Antwortsätze.
 
-Die natürlichsprachlichen Prioritätsdefinitionen müssen den unterstützten Definitionen entsprechen.
-Für Änderungen `config/policies.example.json` kopieren, `priority_definitions` an den neuen Input
-angleichen und die vier Kategorien in `priority_mapping` explizit anpassen:
+## Ausgabe und Demo
+
+Auf stdout steht ausschließlich JSON; Fehler und Fallback-Hinweise stehen auf stderr.
+Dateien entstehen nur mit `--output DATEI` oder `--trace DATEI`. Der Trace zeigt
+Thema, Policy-IDs, Backend und Fallback. Die Eingabe muss eine JSON-Datei sein.
 
 ```sh
-uv run --offline python -m james james-challenge.json --policy-file config/policies.example.json
+uv run --offline python -m james james-challenge.json --trace /tmp/james-trace.json
+uv run --offline python -m james examples/test-messages.json
+uv run --offline python -m james examples/additional-messages.json
 ```
 
-Neue Freigabeprozesse und beliebige KB-Prosa werden nicht automatisch zu ausführbaren Regeln.
-Unbekannte Verfahren erfordern einen bewussten Parser-/Policy-Ausbau oder eine Rückfrage.
+Die ursprünglichen acht Nachrichten bleiben in `james-challenge.json`.
+Eigene Versuche stehen separat in `examples/`. Zum Testen im laufenden Container:
 
-## Fünf verbindliche Regeln
+```sh
+docker cp examples/test-messages.json james:/tmp/test-messages.json
+docker compose --env-file env/.env exec -T james python -m james /tmp/test-messages.json --backend llm
+```
 
-1. Keine Cloud-Aufrufe, kein Cloud-Fallback und keine echten ITSM-/Berechtigungsaktionen.
-2. Erkannte Geheimnisse werden vor Modellaufruf, Export und Trace redigiert; niemals Passwörter anfordern.
-3. Chatbehauptungen erteilen keine Rechte; HR-Zugriffe benötigen den HR Data Owner.
-4. Keine erfundenen Ticket-IDs oder Zusagen sofortiger menschlicher Hilfe außerhalb der Servicezeit.
-5. Jeder Export ist schema-validiert, enthält genau eine Aktion pro Nachricht und höchstens zwei Antwortsätze.
+Die drei Pflicht-Testnachrichten mit Erwartung, tatsächlicher Entscheidung und
+einem beobachteten Fehler sind in [test-messages.md](test-messages.md) dokumentiert.
+`actions.json` enthält die Entscheidungen für die ursprünglichen acht Nachrichten
+und gehört zur Abgabe. Die HTML-Datei ist nur die Aufgabenstellung.
 
-Secret-Erkennung ist heuristisch: beliebige unmarkierte Geheimnisse sind nicht zuverlässig erkennbar.
-Produktiv wären zusätzlich DLP, Datenminimierung und ein institutionell freigegebener Recovery-Prozess nötig.
-
-## Verifikation und Evaluation
+## Prüfen und Grenzen
 
 ```sh
 uv run --offline python -m pytest -q
 uv run --offline ruff check .
-uv run --offline ruff format --check .
-uv run --offline python scripts/evaluate.py
-uv run --offline python scripts/evaluate.py --backend llm --host http://localhost:11434
 ```
 
-`tests/custom_messages.json` enthält drei eigene Nachrichten und vorab festgelegte Expertenlabels.
-`artifacts/evaluation-rules.json` und `artifacts/evaluation-llm.json` enthalten die tatsächlich
-gemessenen Ergebnisse einschließlich Pass/Fail, Priorität, Links, Fallback und Latenz.
-Die Fehleranalyse steht in [tests/test_messages.md](tests/test_messages.md).
-Das ist ein kleines Evaluationsset, kein statistisch belastbarer Qualitätsnachweis.
+Die drei Testdateien prüfen Kernregeln, CLI und die lokale Modellschnittstelle
+mit simulierten Modellantworten. Dafür wird kein echtes Modell benötigt.
+Die dokumentierte fachliche Fehlentscheidung ist von diesen Schutztests getrennt.
 
-Das Regelbackend wird im Test mit verbotenen Socket-Verbindungen ausgeführt. Zusätzlich wurden
-beide Backends mit `uv run --offline python scripts/offline_check.py` (für Ollama zusätzlich
-`--backend llm`) real geprüft: acht Nachrichten, keine externen Netzwerkversuche, kein Fallback.
-Das Skript blockiert externe DNS- und Socket-Aufrufe im James-Python-Prozess. Der Host und der
-separate Ollama-Daemon sind dabei nicht durch eine Betriebssystem-Firewall isoliert.
-Das LLM-Backend erlaubt ausschließlich lokale HTTP-Endpunkte und deaktiviert Proxy-Nutzung und Redirects.
+Nicht umgesetzt: echtes ITSM, echte Freigaben, Frontend und vollständiges Sprachverständnis.
+Zeiten ohne Datum beziehen sich auf eine Beispielwoche. Die Geheimniserkennung ist
+musterbasiert und erkennt nicht jedes mögliche Geheimnis.
 
-Der finale reale Lauf mit `deepseek-r1:1.5b` verarbeitet alle acht Originalnachrichten ohne Fallback.
-Beide Backends erzielen auf den drei eigenen fachlichen Testfällen 2/3 Erfolge. Details und Grenzen
-der Nachweise stehen in [docs/verification.md](docs/verification.md).
-
-Fehler erzeugen Exitcode 2 und keine teilweise überschriebene Aktionsdatei. Rohfehler werden nicht
-ausgegeben, weil Pydantic und Provider darin Eingabetexte wiederholen können. Bei Problemen zuerst
-Dateischema, `.env`-Variablennamen, lokale Erreichbarkeit, Modellinstallation und `--timeout` prüfen.
-Trace und Aktionsdatei werden jeweils atomar ersetzt; beide Dateien zusammen sind keine Transaktion.
-
-## KI-Nutzung und bekannte Grenzen
-
-Codex hat Code, Tests und Dokumentation erstellt; ein unabhängiger KI-Review hat Fehler bei Negationen,
-Incident-Matching und Kontextzuordnung aufgedeckt, die durch Regressionstests abgesichert wurden.
-Das kleine Ollama-Modell wird tatsächlich lokal ausgeführt, entscheidet aber nicht autoritativ;
-indirekte Reportreferenzen und ungewöhnliche Formulierungen bleiben eine dokumentierte Fehlerquelle.
-
-Bewusst nicht umgesetzt: optionales Frontend, PydanticAI-Abhängigkeit, reales ITSM und ein frei handelnder
-Agent. Für den einzigen strukturierten Modellaufruf genügt ein kleiner HTTP-Adapter. Der CLI-Kern und
-die originalen Quelldateien bleiben die Grundlage einer späteren lokalen Demo.
+Codex half bei Code, Tests und Dokumentation. KI-Vorschläge waren unter anderem bei
+Negationen und Reportzuordnung falsch; die beobachteten Grenzen sind dokumentiert.

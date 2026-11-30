@@ -1,5 +1,4 @@
 import re
-from typing import Protocol
 
 from .schemas import ChallengeContext, IncomingMessage, MessageAnalysis
 
@@ -35,12 +34,6 @@ def report_names(message: IncomingMessage, context: ChallengeContext) -> list[st
     ):
         reports.append(match.group(1))
     return list({name.casefold(): name for name in reports}.values())
-
-
-class Classifier(Protocol):
-    def analyze(
-        self, message: IncomingMessage, context: ChallengeContext, history: list[IncomingMessage]
-    ) -> MessageAnalysis: ...
 
 
 class RuleBasedClassifier:

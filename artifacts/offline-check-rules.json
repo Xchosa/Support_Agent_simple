@@ -1,7 +1,0 @@
-{
-  "backend": "rules",
-  "messages": 8,
-  "external_network_attempts": 0,
-  "rule_fallbacks": 0,
-  "scope": "Python DNS and socket connections; host and Ollama daemon not sandboxed"
-}
