@@ -123,7 +123,7 @@
       "from": "Monitoring Bot",
       "role": "System",
       "text": "[ALERT] Run 'Nightly run Order Intake' failed. Error code 0x2A."
-    }
+    },
         {
       "id": 9,
       "time": "Mon 12:40",
